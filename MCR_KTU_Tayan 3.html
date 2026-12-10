@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCR KTU Tayan — Monitoring Control Room</title>
+<style>
+:root{
+  --bg:#0c1016; --panel:#141b23; --panel2:#1b2430; --line:#2a3542;
+  --text:#e9edf2; --dim:#8b97a6; --amber:#e8a33d; --teal:#3ddc97;
+  --blue:#5aa9ff; --red:#ef5350; --orange:#f08a3c;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.4;}
+header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;}
+.brand{display:flex;flex-direction:column;margin-right:8px;}
+.brand b{font-size:15px;letter-spacing:.2px;}
+.brand span{color:var(--dim);font-size:11px;}
+.field{display:flex;flex-direction:column;gap:3px;}
+.field label{font-size:11px;color:var(--dim);}
+select,input,textarea{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:5px;padding:6px 8px;font-size:13px;font-family:inherit;}
+input[type=number]{font-variant-numeric:tabular-nums;width:80px;}
+.spacer{flex:1;}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:5px;padding:7px 12px;font-size:13px;cursor:pointer;}
+.btn:hover{border-color:var(--amber);}
+.btn.primary{background:var(--amber);color:#1a1200;border-color:var(--amber);font-weight:600;}
+.btn.ghost{background:transparent;}
+.btn.small{padding:4px 8px;font-size:12px;}
+nav.tabs{display:flex;gap:4px;background:var(--panel);padding:0 16px;border-bottom:1px solid var(--line);overflow-x:auto;}
+nav.tabs button{background:transparent;border:none;color:var(--dim);padding:11px 16px;font-size:13px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;}
+nav.tabs button.active{color:var(--text);border-bottom-color:var(--amber);}
+main{padding:18px;max-width:1600px;margin:0 auto;}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px;}
+.card h2{margin:0 0 4px;font-size:15px;}
+.card p.hint{margin:0 0 12px;color:var(--dim);font-size:12px;}
+table{border-collapse:collapse;width:100%;font-size:13px;}
+.tbl-wrap{overflow-x:auto;}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;}
+th{color:var(--dim);font-weight:600;font-size:11px;}
+td input,td select{padding:5px 6px;font-size:12.5px;}
+tr:hover td{background:var(--panel2);}
+.num{font-variant-numeric:tabular-nums;text-align:right;}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:4px 6px 4px 12px;font-size:12.5px;margin:3px;font-variant-numeric:tabular-nums;cursor:pointer;}
+.tag button{background:none;border:none;color:var(--dim);cursor:pointer;font-size:14px;padding:0 4px;}
+.tag.active{background:var(--amber);color:#1a1200;border-color:var(--amber);}
+.chipbox{max-height:160px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;padding:8px;margin-top:8px;background:var(--panel2);}
+.hourbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+.hourbar button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px 11px;font-size:12.5px;cursor:pointer;font-variant-numeric:tabular-nums;}
+.hourbar button.active{background:var(--amber);color:#1a1200;border-color:var(--amber);font-weight:600;}
+tr.editing td{outline:1px solid var(--amber);outline-offset:-1px;}
+tr.row-BD-MAJOR{background:rgba(239,83,80,.08);} tr.row-BD-MINOR{background:rgba(240,138,60,.06);}
+.totals{display:flex;gap:24px;margin-top:12px;flex-wrap:wrap;}
+.totals div{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px 16px;}
+.totals b{display:block;font-size:19px;font-variant-numeric:tabular-nums;}
+.totals span{color:var(--dim);font-size:11px;}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;}
+.ptoarea{width:100%;min-height:120px;margin-top:10px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;resize:vertical;}
+footer{color:var(--dim);font-size:11px;text-align:center;padding:16px;}
+::placeholder{color:#55606e;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><b>MCR — KTU Tayan</b><span>Job Site PT ANTAM Tbk · UBPB Tayan</span></div>
+  <div class="field"><label>Tanggal</label><input type="date" id="f_date"></div>
+  <div class="field"><label>Shift</label>
+    <select id="f_shift"><option value="DAY">DAY 07–19</option><option value="NIGHT">NIGHT 19–07</option></select>
+  </div>
+  <div class="field"><label>Akun / Divisi</label>
+    <select id="f_role">
+      <option value="MCR">MCR — akses penuh</option>
+      <option value="PLANT">PLANT — status DMBD</option>
+      <option value="OPERATION">OPERATION — fleet & lapangan</option>
+      <option value="EQUIPMENT">EQUIPMENT — kalibrasi & populasi</option>
+    </select>
+  </div>
+  <div class="spacer"></div>
+  <div class="field" id="mcrTools"></div>
+</header>
+
+<nav class="tabs" id="tabNav"></nav>
+<main id="content"></main>
+<footer>Data tersimpan otomatis di browser ini (localStorage). Gunakan Backup JSON secara berkala untuk mengamankan data.</footer>
+
+<input type="file" id="fileRestore" accept="application/json" style="display:none">
+
+<script>
+const STORE_KEY='mcr_ktu_tayan_v3';
+const HOURS={DAY:['07-08','08-09','09-10','10-11','11-12','12-13','13-14','14-15','15-16','16-17','17-18','18-19'],
+             NIGHT:['19-20','20-21','21-22','22-23','23-00','00-01','01-02','02-03','03-04','04-05','05-06','06-07']};
+const ALL_HOURS = HOURS.DAY.concat(HOURS.NIGHT);
+const ROLE_TABS={MCR:['master','fleet','ritase','dmbd','ringkasan','mfct'],PLANT:['dmbd'],OPERATION:['fleet','ritase'],EQUIPMENT:['master']};
+const TAB_LABEL={master:'Master & Kalibrasi',fleet:'Fleet & Geofence',ritase:'Input Ritase',dmbd:'DMBD Plant',ringkasan:'Ringkasan Produksi',mfct:'Komparasi MF & CT'};
+const DMBD_STATUS=['RFU','RFU WITH NOTE','BD MINOR','BD MAJOR'];
+const ACTIVITIES=['Ore Getting','Catching','Feeding','Supply Jetty','Supply ICA','Barging','OB Removal'];
+const BLOKS=['Blok Selatan','Blok Utara'];
+const SOURCE_LABEL={MANUAL:'Manual — Jumlah Ritase',MENIT:'Manual — Menit Checker',PTO:'PTO Cartrack (GPS)'};
+const MF_MIN=0.9, MF_MAX=1.1;
+let editFleetIdx=null;   // transien
+let lastPtoStats=null;   // transien
+let pendingFocus=null;   // transien: {selector, index}
+
+function defaultState(){
+  return {
+    date:new Date().toISOString().slice(0,10),
+    shift:'DAY', role:'MCR', tab:'master', hour:HOURS.DAY[0], selFleet:null,
+    loaders:[
+      {code:'EXCA 490',fillBucket:4.9,ctb:1.3},
+      {code:'EXCA 350',fillBucket:3.9,ctb:1.2},
+      {code:'EXCA 300',fillBucket:3.3,ctb:1.1},
+      {code:'EXCA 200/210',fillBucket:2.2,ctb:1.0},
+      {code:'WHEEL LOADER',fillBucket:3.0,ctb:1.1}
+    ],
+    dt:[], dtBucket:{}, records:{},
+    geoMap:[
+      {geofence:'EFO BK 30',kegiatan:'Catching'},
+      {geofence:'EFO-EFOAN',kegiatan:'Catching'},
+      {geofence:'WP 3-8',kegiatan:'Ore Getting'},
+      {geofence:'ICA CONVEYOR',kegiatan:'Supply ICA'},
+      {geofence:'BARGING',kegiatan:'Barging'}
+    ]
+  };
+}
+let state=load();
+function migrate(s){
+  if(!s.geoMap) s.geoMap=defaultState().geoMap;
+  if(!s.records) s.records={};
+  if(s.selFleet===undefined) s.selFleet=null;
+  if(!s.dtBucket) s.dtBucket={};
+  (s.loaders||[]).forEach(l=>{
+    if(l.ctb==null) l.ctb = l.ct!=null ? +(l.ct/(l.bucketPerRit||4)).toFixed(2) : 1.2;
+    delete l.bucketPerRit; delete l.ct;
+  });
+  return s;
+}
+function load(){try{const s=JSON.parse(localStorage.getItem(STORE_KEY));return s&&s.loaders?migrate(s):defaultState();}catch(e){return defaultState();}}
+function save(){localStorage.setItem(STORE_KEY,JSON.stringify(state));}
+function recKey(){return state.date+'_'+state.shift;}
+function rec(){
+  const key=recKey();
+  if(!state.records[key]) state.records[key]={manual:{},menit:{},pto:[],dmbd:{},notes:{},fleets:[],officialSource:'MANUAL'};
+  const r=state.records[key];
+  if(!r.manual) r.manual={}; if(!r.menit) r.menit={}; if(!r.pto) r.pto=[];
+  if(!r.dmbd) r.dmbd={}; if(!r.notes) r.notes={}; if(!r.fleets) r.fleets=[];
+  if(!r.officialSource) r.officialSource='MANUAL';
+  return r;
+}
+function norm(val,prefix){
+  val=(val||'').trim();
+  if(!val) return '';
+  if(/^\d+$/.test(val)) return prefix+' '+val;
+  if(prefix==='D'){
+    const m=val.match(/^D[\s\-_.]?(\d+)$/i);
+    if(m) return 'D '+m[1];
+  }
+  return val.toUpperCase();
+}
+function loader(code){return state.loaders.find(l=>l.code===code);}
+function bucketOf(dtCode){ return (state.dtBucket && state.dtBucket[dtCode]!=null) ? state.dtBucket[dtCode] : 4; }
+function payloadPerRit(loaderCode,dtCode){ const l=loader(loaderCode); return l? +(l.fillBucket*bucketOf(dtCode)).toFixed(2) : 0; }
+function loadTimeFor(loaderCode,dtCode){ const l=loader(loaderCode); return l? +(l.ctb*bucketOf(dtCode)).toFixed(2) : 0; }
+function targetPTYFor(loaderCode,dtCode){ const lt=loadTimeFor(loaderCode,dtCode); return lt>0? +(payloadPerRit(loaderCode,dtCode)*(60/lt)).toFixed(1) : 0; }
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+function splitDTInput(value){
+  value=(value||'');
+  const parts = value.includes(',') ? value.split(/[,\n]+/) : value.split(/[\n\s]+/);
+  return parts.map(s=>s.trim()).filter(Boolean);
+}
+function download(name,content,type){
+  const blob=new Blob([content],{type});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- fleet-hour helpers ---------- */
+function hourRangeOf(f,hoursArr){
+  const i1=hoursArr.indexOf(f.hourFrom), i2=hoursArr.indexOf(f.hourTo);
+  if(i1<0||i2<0) return hoursArr;
+  return hoursArr.slice(Math.min(i1,i2),Math.max(i1,i2)+1);
+}
+function fleetHoursInShift(f){ return hourRangeOf(f,ALL_HOURS).filter(h=>HOURS[state.shift].includes(h)); }
+function getActiveFleets(r,hour){
+  return r.fleets.filter(f=>fleetHoursInShift(f).includes(hour));
+}
+function shiftWindowMsFor(dateStr,shift){
+  const [y,m,d]=dateStr.split('-').map(Number);
+  const start = shift==='DAY' ? Date.UTC(y,m-1,d,7,0,0) : Date.UTC(y,m-1,d,19,0,0);
+  return {start, end:start+12*3600*1000};
+}
+
+/* ---------- menit parsing ---------- */
+function parseMenitList(str,hourSlot){
+  const baseHour = hourSlot? parseInt(hourSlot.split('-')[0],10) : null;
+  return (str||'').split(',').map(s=>s.trim()).filter(Boolean).map(s=>{
+    if(/^\d{1,2}:\d{2}$/.test(s)) return s;
+    if(/^\d{1,2}$/.test(s) && baseHour!=null) return String(baseHour).padStart(2,'0')+':'+s.padStart(2,'0');
+    return null;
+  }).filter(Boolean);
+}
+function minutesOf(hhmm){const p=hhmm.split(':').map(Number); return p[0]*60+p[1];}
+function hourToSlot(hm,shift){
+  if(hm==null) return null;
+  const pad=String(Math.floor(hm/60)).padStart(2,'0');
+  return HOURS[shift].find(s=>s.startsWith(pad+'-'))||null;
+}
+function extractHM(str){const m=(str||'').match(/(\d{1,2}):(\d{2})/); return m?(+m[1])*60+(+m[2]):null;}
+function parseDuration(str){
+  str=(str==null?'':str).toString().trim(); if(!str) return 0;
+  const parts=str.split(':').map(Number);
+  if(parts.length===3 && parts.every(n=>!isNaN(n))) return parts[0]*60+parts[1]+parts[2]/60;
+  if(parts.length===2 && parts.every(n=>!isNaN(n))) return parts[0]+parts[1]/60;
+  const n=parseFloat(str); return isNaN(n)?0:n;
+}
+function parseDateTimeToMs(str){
+  str=(str||'').trim(); if(!str) return null;
+  let m=str.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})[ T](\d{1,2}):(\d{2})(:(\d{2}))?/);
+  if(m) return Date.UTC(+m[3], +m[2]-1, +m[1], +m[4], +m[5], +(m[7]||0));
+  m=str.match(/(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(:(\d{2}))?/);
+  if(m) return Date.UTC(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +(m[7]||0));
+  return null;
+}
+function excelSerialToMs(serial){ return Math.round((serial-25569)*86400*1000); }
+function extractVehicleCode(raw){
+  raw=(raw==null?'':raw).toString().trim(); if(!raw) return '';
+  const m=raw.match(/(\d{1,4})/);
+  if(m) return 'D '+parseInt(m[1],10);
+  return raw.toUpperCase();
+}
+
+/* ---------- XLS (BIFF8/CFB) binary reader — portable, no external library ---------- */
+function readCFBDirectory(ab){
+  const dv=new DataView(ab);
+  const sig=Array.from(new Uint8Array(ab,0,8)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(sig!=='d0cf11e0a1b11ae1') throw new Error('Bukan file .xls biner (CFB) yang dikenali');
+  const sectorShift=dv.getUint16(30,true);
+  const firstDirSector=dv.getUint32(48,true);
+  const firstDIFATSector=dv.getUint32(68,true);
+  const sectorSize=1<<sectorShift;
+  function sectorOffset(n){return 512+n*sectorSize;}
+  function readSectorBytes(n){return new Uint8Array(ab,sectorOffset(n),sectorSize);}
+  let difat=[];
+  for(let i=0;i<109;i++){const v=dv.getUint32(76+i*4,true); if(v!==0xFFFFFFFF) difat.push(v);}
+  let extraSec=firstDIFATSector, guard=0;
+  while(extraSec!==0xFFFFFFFE && extraSec!==0xFFFFFFFF && guard<1000){
+    const off=sectorOffset(extraSec), per=sectorSize/4-1;
+    for(let i=0;i<per;i++){const v=dv.getUint32(off+i*4,true); if(v!==0xFFFFFFFF) difat.push(v);}
+    extraSec=dv.getUint32(off+per*4,true); guard++;
+  }
+  const perSector=sectorSize/4;
+  let fat=[];
+  for(const fs of difat){const off=sectorOffset(fs); for(let i=0;i<perSector;i++) fat.push(dv.getUint32(off+i*4,true));}
+  function getChain(startSec,size){
+    let parts=[],sec=startSec,guard=0,total=0;
+    while(sec!==0xFFFFFFFE && sec<0xFFFFFFF0 && guard<200000){
+      const bytes=readSectorBytes(sec); parts.push(bytes); total+=bytes.length; sec=fat[sec]; guard++;
+    }
+    const out=new Uint8Array(size!=null?Math.min(size,total):total);
+    let o=0; for(const p of parts){const take=Math.min(p.length,out.length-o); out.set(p.subarray(0,take),o); o+=take; if(o>=out.length) break;}
+    return out;
+  }
+  const dirBuf=getChain(firstDirSector);
+  const dirDv=new DataView(dirBuf.buffer,dirBuf.byteOffset,dirBuf.byteLength);
+  const numEntries=Math.floor(dirBuf.length/128);
+  let entries=[];
+  for(let i=0;i<numEntries;i++){
+    const off=i*128;
+    const nameLen=dirDv.getUint16(off+64,true);
+    let name='';
+    if(nameLen>0) name=new TextDecoder('utf-16le').decode(dirBuf.subarray(off,off+nameLen-2));
+    entries.push({name, startSec:dirDv.getUint32(off+116,true), size:dirDv.getUint32(off+120,true)});
+  }
+  return {entries,getChain};
+}
+function decodeRK(rk){
+  const fX100=rk&0x1, fInt=rk&0x2; let value;
+  if(fInt){ value=(rk>>2); if(rk&0x80000000) value-=0x40000000; }
+  else { const b=new ArrayBuffer(8), d=new DataView(b); d.setUint32(0,0,true); d.setUint32(4,rk&0xFFFFFFFC,true); value=d.getFloat64(0,true); }
+  if(fX100) value/=100;
+  return value;
+}
+function parseSST(wb,dv,offset){
+  let p=offset+4;
+  const cstUnique=dv.getUint32(p+4,true); p+=8;
+  const strings=[];
+  for(let i=0;i<cstUnique;i++){
+    const cch=dv.getUint16(p,true); p+=2;
+    const flags=dv.getUint8(p); p+=1;
+    const fHigh=flags&0x1, fExt=(flags>>2)&0x1, fRich=(flags>>3)&0x1;
+    let cRun=0, cbExt=0;
+    if(fRich){ cRun=dv.getUint16(p,true); p+=2; }
+    if(fExt){ cbExt=dv.getUint32(p,true); p+=4; }
+    let str;
+    if(fHigh){ str=new TextDecoder('utf-16le').decode(wb.subarray(p,p+cch*2)); p+=cch*2; }
+    else { let chars=[]; for(let k=0;k<cch;k++) chars.push(String.fromCharCode(wb[p+k])); str=chars.join(''); p+=cch; }
+    if(fRich) p+=cRun*4;
+    if(fExt) p+=cbExt;
+    strings.push(str);
+  }
+  return strings;
+}
+function parseXLSGrid(ab){
+  const cfb=readCFBDirectory(ab);
+  const wbEntry=cfb.entries.find(e=>e.name==='Workbook')||cfb.entries.find(e=>e.name==='Book');
+  if(!wbEntry) throw new Error('Stream Workbook tidak ditemukan dalam file');
+  const wb=cfb.getChain(wbEntry.startSec,wbEntry.size);
+  const dv=new DataView(wb.buffer,wb.byteOffset,wb.byteLength);
+  let pos=0, sstOffset=-1;
+  while(pos<wb.length-4){ const type=dv.getUint16(pos,true), len=dv.getUint16(pos+2,true); if(type===0x00FC){sstOffset=pos;break;} pos+=4+len; }
+  const sst = sstOffset>=0 ? parseSST(wb,dv,sstOffset) : [];
+  pos=0; let bofs=[];
+  while(pos<wb.length-4){ const type=dv.getUint16(pos,true), len=dv.getUint16(pos+2,true); if(type===0x0809) bofs.push(pos); pos+=4+len; }
+  if(bofs.length<2) throw new Error('Sheet data tidak ditemukan');
+  let p=bofs[1]; const sheetStart=p;
+  const grid={}; let maxRow=0,maxCol=0;
+  function setCell(r,c,v){ grid[r]=grid[r]||{}; grid[r][c]=v; if(r>maxRow)maxRow=r; if(c>maxCol)maxCol=c; }
+  while(p<wb.length-4){
+    const type=dv.getUint16(p,true), len=dv.getUint16(p+2,true), d=p+4;
+    if(type===0x000A && p!==sheetStart){ p+=4+len; break; }
+    if(type===0x00FD){ setCell(dv.getUint16(d,true),dv.getUint16(d+2,true), sst[dv.getUint32(d+6,true)]); }
+    else if(type===0x0203){ setCell(dv.getUint16(d,true),dv.getUint16(d+2,true), dv.getFloat64(d+6,true)); }
+    else if(type===0x027E){ setCell(dv.getUint16(d,true),dv.getUint16(d+2,true), decodeRK(dv.getUint32(d+6,true))); }
+    else if(type===0x00BD){
+      const row=dv.getUint16(d,true), firstCol=dv.getUint16(d+2,true), lastCol=dv.getUint16(d+len-2,true);
+      let q=d+4; for(let c=firstCol;c<=lastCol;c++){ setCell(row,c,decodeRK(dv.getUint32(q+2,true))); q+=6; }
+    } else if(type===0x0204){
+      const row=dv.getUint16(d,true), col=dv.getUint16(d+2,true), cch=dv.getUint16(d+6,true);
+      let chars=[]; for(let k=0;k<cch;k++) chars.push(String.fromCharCode(wb[d+7+k]));
+      setCell(row,col,chars.join(''));
+    }
+    p+=4+len;
+  }
+  return {grid,maxRow,maxCol};
+}
+
+/* ---------- PTO row extraction (xls grid / pasted text) + cleaning ---------- */
+function findPTOColumns(getCell,maxCol,rowCheck){
+  let colOn=-1,colVeh=-1,colGeo=-1,colOff=-1,colDur=-1;
+  for(let c=0;c<=maxCol;c++){
+    const v=(getCell(c)||'').toString().toLowerCase(); if(!v) continue;
+    if(v.includes('vehicle')) colVeh=c;
+    else if(v.includes('geofence')) colGeo=c;
+    else if(v.includes('duration')) colDur=c;
+    else if(v.includes('turn') && v.includes('off')) colOff=c;
+    else if(v.includes('turn')) colOn=c;
+  }
+  return {colOn,colVeh,colGeo,colOff,colDur};
+}
+function extractPTORowsFromGrid(grid,maxRow,maxCol){
+  let headerRow=-1;
+  for(let r=0;r<=maxRow;r++){
+    const row=grid[r]||{};
+    for(let c=0;c<=maxCol;c++){ if(typeof row[c]==='string' && /vehicle/i.test(row[c])){headerRow=r;break;} }
+    if(headerRow>=0) break;
+  }
+  if(headerRow<0) throw new Error('Header "Vehicle Registration" tidak ditemukan di file');
+  const hdr=grid[headerRow];
+  const {colOn,colVeh,colGeo,colOff,colDur}=findPTOColumns(c=>hdr[c],maxCol);
+  const rows=[];
+  for(let r=headerRow+1;r<=maxRow;r++){
+    const row=grid[r]; if(!row) continue;
+    const vehRaw=row[colVeh]; if(vehRaw===undefined||vehRaw==='') continue;
+    const onSerial=row[colOn]; if(typeof onSerial!=='number') continue;
+    const geo=(row[colGeo]!==undefined?row[colGeo]:'').toString().trim();
+    rows.push({dt:extractVehicleCode(vehRaw), geofence:geo, tsMs:excelSerialToMs(onSerial), hourOfDay:null, duration:parseDuration(row[colDur])});
+  }
+  return rows;
+}
+function extractPTORowsFromText(text){
+  const lines=(text||'').split(/\r?\n/).map(l=>l.trim()).filter(l=>l.length);
+  if(!lines.length) return [];
+  const delim=lines[0].includes('\t')?'\t':',';
+  const header=lines[0].split(delim).map(h=>h.trim().toLowerCase());
+  const {colOn,colVeh,colGeo,colOff,colDur}=findPTOColumns(c=>header[c],header.length-1);
+  const rows=[];
+  for(let i=1;i<lines.length;i++){
+    const cols=lines[i].split(delim);
+    const vehRaw=(cols[colVeh]||'').trim(); if(!vehRaw) continue;
+    const onRaw=(cols[colOn]||'').trim();
+    const geo=(cols[colGeo]||'').trim();
+    const ms=parseDateTimeToMs(onRaw);
+    rows.push({dt:extractVehicleCode(vehRaw), geofence:geo, tsMs:ms, hourOfDay: ms==null?extractHM(onRaw):null, duration:parseDuration(cols[colDur])});
+  }
+  return rows;
+}
+function cleanAndBucketRows(rawRows){
+  let ignoredWS=0;
+  const kept=rawRows.filter(r=>{
+    const up=(r.geofence||'').toUpperCase();
+    if(up==='WORKSHOP'||up==='WS'||up.includes('WORKSHOP')){ignoredWS++; return false;}
+    return true;
+  });
+  const byDt={};
+  kept.forEach(r=>{(byDt[r.dt]=byDt[r.dt]||[]).push(r);});
+  let validRows=[], invalidCount=0;
+  Object.values(byDt).forEach(list=>{
+    list.sort((a,b)=>{const av=a.tsMs!=null?a.tsMs:(a.hourOfDay||0), bv=b.tsMs!=null?b.tsMs:(b.hourOfDay||0); return av-bv;});
+    let lastValid=null;
+    list.forEach(r=>{
+      let valid;
+      if(lastValid===null) valid=true;
+      else if(r.tsMs!=null && lastValid.tsMs!=null) valid=(r.tsMs-lastValid.tsMs)/60000 >= 5;
+      else valid=((r.hourOfDay||0)-(lastValid.hourOfDay||0)) >= 5;
+      if(valid){ lastValid=r; validRows.push(r); } else invalidCount++;
+    });
+  });
+  const {start,end}=shiftWindowMsFor(state.date,state.shift);
+  const hours=HOURS[state.shift];
+  const events=[]; let outOfWindow=0;
+  validRows.forEach(r=>{
+    let hourSlot=null, hm=r.hourOfDay;
+    if(r.tsMs!=null){
+      if(r.tsMs>=start && r.tsMs<end){
+        hourSlot=hours[Math.floor((r.tsMs-start)/3600000)];
+      }
+      const d=new Date(r.tsMs); hm=d.getUTCHours()*60+d.getUTCMinutes();
+    } else if(r.hourOfDay!=null){
+      hourSlot=hourToSlot(r.hourOfDay,state.shift);
+    }
+    if(hourSlot) events.push({dt:r.dt, geofence:r.geofence, duration:r.duration, turnOnHM:hm, hourSlot, isBlank:(r.geofence||'')===''});
+    else outOfWindow++;
+  });
+  return {events, ignoredWS, invalidCount, outOfWindow, totalParsed:rawRows.length, totalValid:validRows.length};
+}
+function ptoRekap(events){
+  const map={};
+  (events||[]).forEach(e=>{
+    const key=e.isBlank?'(BLANK — di luar geofence)':e.geofence;
+    if(!map[key]) map[key]={count:0,dur:0,units:new Set()};
+    map[key].count++; map[key].dur+=e.duration; map[key].units.add(e.dt);
+  });
+  return Object.entries(map).map(([geofence,v])=>({geofence,count:v.count,dur:+v.dur.toFixed(1),units:v.units.size}));
+}
+function applyPTORows(rawRows){
+  const res=cleanAndBucketRows(rawRows);
+  rec().pto=res.events;
+  lastPtoStats = `${res.totalParsed} baris terbaca · ${res.ignoredWS} di WORKSHOP/WS diabaikan · ${res.invalidCount} ditandai TIDAK VALID (jarak < 5 menit dari PTO valid sebelumnya pada unit yang sama) · ${res.totalValid} event valid secara keseluruhan · ${res.events.length} event masuk jendela shift ${state.shift} tanggal ${state.date}`+(res.outOfWindow?` (${res.outOfWindow} event valid lain berada di luar shift ini).`:'.');
+  alert(lastPtoStats);
+  render();
+}
+
+/* ---------- sumber ritase ---------- */
+function ritFor(r,mode,hour,dt){
+  if(mode==='MANUAL') return +(r.manual[hour]?.[dt]||0);
+  if(mode==='MENIT') return parseMenitList(r.menit[hour]?.[dt]||'',hour).length;
+  if(mode==='PTO') return r.pto.filter(e=>e.dt===dt && e.hourSlot===hour).length;
+  return 0;
+}
+function ctFromPTO(dt,hoursSubset){
+  const r=rec(); const order=h=>hoursSubset.indexOf(h);
+  const evs=r.pto.filter(e=>e.dt===dt && hoursSubset.includes(e.hourSlot))
+    .sort((a,b)=> order(a.hourSlot)-order(b.hourSlot) || (a.turnOnHM-b.turnOnHM));
+  if(evs.length<2) return null;
+  let diffs=[];
+  for(let i=1;i<evs.length;i++){
+    const hourGap=(order(evs[i].hourSlot)-order(evs[i-1].hourSlot))*60;
+    const gap=hourGap + ((evs[i].turnOnHM%60)-(evs[i-1].turnOnHM%60));
+    if(gap>0) diffs.push(gap);
+  }
+  return diffs.length?diffs.reduce((a,b)=>a+b,0)/diffs.length:null;
+}
+function ctFromMenit(dt,hoursSubset){
+  const r=rec(); let diffs=[];
+  hoursSubset.forEach(h=>{
+    const list=parseMenitList(r.menit[h]?.[dt]||'',h).map(minutesOf).sort((a,b)=>a-b);
+    for(let i=1;i<list.length;i++){const d=list[i]-list[i-1]; if(d>0) diffs.push(d);}
+  });
+  return diffs.length?diffs.reduce((a,b)=>a+b,0)/diffs.length:null;
+}
+function ctFromJumlahRolling(dt,hoursSubset){
+  const r=rec(); let cumMin=0,cumRit=0;
+  hoursSubset.forEach(h=>{ if(r.manual[h] && r.manual[h][dt]!=null){cumMin+=60; cumRit+=(+r.manual[h][dt]||0);} });
+  return cumRit>0?cumMin/cumRit:null;
+}
+
+/* ---------- header / tabs ---------- */
+function renderHeader(){
+  document.getElementById('f_date').value=state.date;
+  document.getElementById('f_shift').value=state.shift;
+  document.getElementById('f_role').value=state.role;
+  const tools=document.getElementById('mcrTools');
+  tools.innerHTML = state.role==='MCR' ? `
+    <label>&nbsp;</label>
+    <div class="row">
+      <button class="btn small" id="btnBackup">Backup JSON</button>
+      <button class="btn small" id="btnRestore">Restore JSON</button>
+    </div>` : '';
+  if(state.role==='MCR'){
+    document.getElementById('btnBackup').onclick=()=>download(`MCR_KTU_Tayan_Backup_${state.date}.json`,JSON.stringify(state,null,2),'application/json');
+    document.getElementById('btnRestore').onclick=()=>document.getElementById('fileRestore').click();
+  }
+}
+function renderTabs(){
+  const allowed=ROLE_TABS[state.role];
+  if(!allowed.includes(state.tab)) state.tab=allowed[0];
+  document.getElementById('tabNav').innerHTML=allowed.map(t=>`<button data-tab="${t}" class="${t===state.tab?'active':''}">${TAB_LABEL[t]}</button>`).join('');
+  document.querySelectorAll('#tabNav button').forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;render();});
+}
+
+function render(){
+  renderHeader(); renderTabs();
+  const c=document.getElementById('content');
+  if(state.tab==='master') c.innerHTML=masterHTML();
+  if(state.tab==='fleet') c.innerHTML=fleetHTML();
+  if(state.tab==='ritase') c.innerHTML=ritaseHTML();
+  if(state.tab==='dmbd') c.innerHTML=dmbdHTML();
+  if(state.tab==='ringkasan') c.innerHTML=ringkasanHTML();
+  if(state.tab==='mfct') c.innerHTML=mfctHTML();
+  bind();
+  if(pendingFocus){
+    const els=document.querySelectorAll(pendingFocus.selector);
+    const el=els[pendingFocus.index];
+    if(el) el.focus();
+    pendingFocus=null;
+  }
+  save();
+}
+
+/* ---------- MASTER ---------- */
+function masterHTML(){
+  return `
+  <div class="card">
+    <h2>Kalibrasi Loader</h2>
+    <p class="hint">Fill Bucket dan Cycle Time per Bucket adalah sifat loader. Jumlah bucket per rit diatur per unit DT di bawah (truk berbeda bisa butuh jumlah bucket berbeda dari loader yang sama).</p>
+    <div class="tbl-wrap"><table>
+      <tr><th>Kode Loader</th><th>Fill Bucket (WMT/Bucket)</th><th>Cycle Time per Bucket (menit)</th><th></th></tr>
+      ${state.loaders.map((l,i)=>`<tr>
+        <td>${esc(l.code)}</td>
+        <td><input type="number" step="0.01" data-i="${i}" data-f="fillBucket" class="ldr" value="${l.fillBucket}"></td>
+        <td><input type="number" step="0.01" data-i="${i}" data-f="ctb" class="ldr" value="${l.ctb}"></td>
+        <td><button class="btn small ghost" data-del="${i}">Hapus</button></td>
+      </tr>`).join('')}
+    </table></div>
+    <div class="row" style="margin-top:12px">
+      <div class="field"><label>Kode loader baru</label><input id="newLdrCode" placeholder="misal 260 atau EXCA 260" style="width:160px"></div>
+      <div class="field"><label>Fill Bucket</label><input id="newLdrFB" type="number" step="0.01" value="3.0"></div>
+      <div class="field"><label>Cycle Time/Bucket (menit)</label><input id="newLdrCT" type="number" step="0.01" value="1.1"></div>
+      <button class="btn" id="btnAddLdr">Tambah Loader</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Populasi Dump Truck & Bucket/Rit per Unit</h2>
+    <p class="hint">Ketik angka saja (mis. 112) lalu tambahkan — otomatis dinormalisasi menjadi D 112. "Tambah Rentang" untuk populasi D 22 s.d. D 232 sekaligus (bucket/rit default 4, bisa diubah per unit).</p>
+    <div class="row">
+      <div class="field"><label>Tambah satuan</label><input id="newDT" placeholder="misal 112" style="width:120px"></div>
+      <div class="field"><label>Bucket/Rit</label><input id="newDTBucket" type="number" step="1" value="4" style="width:90px"></div>
+      <button class="btn" id="btnAddDT">Tambah</button>
+      <div class="field" style="margin-left:18px"><label>Dari</label><input id="rangeFrom" type="number" style="width:90px" placeholder="22"></div>
+      <div class="field"><label>Sampai</label><input id="rangeTo" type="number" style="width:90px" placeholder="232"></div>
+      <div class="field"><label>Bucket/Rit default</label><input id="rangeBucket" type="number" step="1" value="4" style="width:90px"></div>
+      <button class="btn" id="btnAddRange">Tambah Rentang</button>
+    </div>
+    ${state.dt.length? `<div class="tbl-wrap" style="margin-top:12px"><table>
+      <tr><th>Kode DT</th><th>Bucket/Rit</th><th></th></tr>
+      ${state.dt.map((d,i)=>`<tr>
+        <td>${esc(d)}</td>
+        <td><input type="number" step="1" min="1" class="dtb" data-dt="${esc(d)}" value="${bucketOf(d)}" style="width:80px"></td>
+        <td><button class="btn small ghost" data-deldt="${i}">Hapus</button></td>
+      </tr>`).join('')}
+    </table></div>` : '<p class="hint">Belum ada unit DT. Tambahkan satuan atau rentang di atas.</p>'}
+  </div>`;
+}
+
+/* ---------- FLEET & GEOFENCE ---------- */
+function dtChipsHTML(selected){
+  if(!state.dt.length) return '<p class="hint">Belum ada populasi DT di Master Data.</p>';
+  return `<div class="chipbox">${state.dt.map(d=>`<span class="tag dt-chip ${selected.includes(d)?'active':''}" data-code="${esc(d)}">${esc(d)}</span>`).join('')}</div>`;
+}
+function fleetHTML(){
+  const r=rec();
+  const editing = editFleetIdx!=null ? r.fleets[editFleetIdx] : null;
+  const f = editing || {fleetCode:'',hourFrom:ALL_HOURS[0],hourTo:ALL_HOURS[ALL_HOURS.length-1],activity:ACTIVITIES[0],blok:BLOKS[0],loader:state.loaders[0]?.code||'',from:'',to:'',geofence:'',passing:'',jarakKM:0,dtList:[]};
+  const mapRows=state.geoMap.map((g,i)=>`<tr>
+    <td><input class="geo-g" data-i="${i}" value="${esc(g.geofence)}" style="width:160px"></td>
+    <td><select class="geo-k" data-i="${i}">${ACTIVITIES.map(a=>`<option ${a===g.kegiatan?'selected':''}>${a}</option>`).join('')}</select></td>
+    <td><button class="btn small ghost" data-delgeo="${i}">Hapus</button></td>
+  </tr>`).join('');
+  const fleetRows=r.fleets.map((fl,i)=>`<tr class="${i===editFleetIdx?'editing':''}">
+    <td>${esc(fl.fleetCode)}</td><td>${fl.hourFrom}–${fl.hourTo}</td><td>${esc(fl.activity)}</td><td>${esc(fl.blok)}</td>
+    <td>${esc(fl.loader)}</td><td>${esc(fl.from)}</td><td>${esc(fl.to)}</td><td>${esc(fl.geofence)}</td>
+    <td>${esc(fl.passing||'')}</td><td class="num">${fl.jarakKM||0}</td><td>${esc((fl.dtList||[]).join(', '))}</td>
+    <td><button class="btn small" data-editfleet="${i}">Edit</button> <button class="btn small ghost" data-delfleet="${i}">Hapus</button></td>
+  </tr>`).join('');
+  return `
+  <div class="card">
+    <h2>Mapping Default Geofence PTO → Kegiatan</h2>
+    <p class="hint">Dipakai sebagai saran otomatis kegiatan saat Geofence diisi pada Setting Fleet; tetap bisa dioverride per jam.</p>
+    <div class="tbl-wrap"><table><tr><th>Geofence PTO</th><th>Kegiatan</th><th></th></tr>${mapRows}</table></div>
+    <div class="row" style="margin-top:10px">
+      <input id="newGeo" placeholder="Nama geofence" style="width:160px">
+      <select id="newGeoAct">${ACTIVITIES.map(a=>`<option>${a}</option>`).join('')}</select>
+      <button class="btn small" id="btnAddGeo">Tambah Mapping</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Setting Fleet Fleksibel (24 Jam Penuh)</h2>
+    <p class="hint">Jam Mulai/Selesai mencakup 24 jam penuh (tidak terbatas shift aktif), sehingga fleet yang melewati batas shift tetap bisa diatur dalam satu entri. Klik Edit pada baris untuk mengubah tanpa hapus-tambah ulang. Klik unit DT di bawah untuk menambah/mengurangi dari Daftar DT — tidak perlu mengetik manual.</p>
+    <div class="row">
+      <div class="field"><label>Kode Fleet</label><input id="fCode" value="${esc(f.fleetCode)}" style="width:100px"></div>
+      <div class="field"><label>Jam Mulai</label><select id="fFrom">${ALL_HOURS.map(h=>`<option ${h===f.hourFrom?'selected':''}>${h}</option>`).join('')}</select></div>
+      <div class="field"><label>Jam Selesai</label><select id="fTo">${ALL_HOURS.map(h=>`<option ${h===f.hourTo?'selected':''}>${h}</option>`).join('')}</select></div>
+      <div class="field"><label>Blok</label><select id="fBlok">${BLOKS.map(b=>`<option ${b===f.blok?'selected':''}>${b}</option>`).join('')}</select></div>
+      <div class="field"><label>Loader</label><select id="fLoader">${state.loaders.map(l=>`<option ${l.code===f.loader?'selected':''}>${esc(l.code)}</option>`).join('')}</select></div>
+      <div class="field"><label>Geofence PTO</label><input id="fGeo" value="${esc(f.geofence)}" style="width:140px"></div>
+      <div class="field"><label>Jenis Kegiatan</label><select id="fAct">${ACTIVITIES.map(a=>`<option ${a===f.activity?'selected':''}>${a}</option>`).join('')}</select></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div class="field"><label>From</label><input id="fFromLoc" value="${esc(f.from)}" style="width:120px"></div>
+      <div class="field"><label>To</label><input id="fToLoc" value="${esc(f.to)}" style="width:120px"></div>
+      <div class="field"><label>Passing</label><input id="fPassing" value="${esc(f.passing||'')}" style="width:120px"></div>
+      <div class="field"><label>Jarak (KM)</label><input id="fJarak" type="number" step="0.1" value="${f.jarakKM||0}" style="width:90px"></div>
+    </div>
+    <div class="field" style="margin-top:8px"><label>Daftar DT (pisahkan koma; atau klik chip di bawah)</label>
+      <input id="fDT" value="${esc((f.dtList||[]).join(', '))}" placeholder="112, 115, D 118" style="width:100%">
+    </div>
+    ${dtChipsHTML(f.dtList||[])}
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" id="btnAddFleet">${editFleetIdx!=null?'Simpan Perubahan':'Tambah Setting Fleet'}</button>
+      ${editFleetIdx!=null?'<button class="btn" id="btnCancelFleetEdit">Batal</button>':''}
+    </div>
+    <div class="tbl-wrap" style="margin-top:14px"><table>
+      <tr><th>Fleet</th><th>Jam</th><th>Kegiatan</th><th>Blok</th><th>Loader</th><th>From</th><th>To</th><th>Geofence</th><th>Passing</th><th>Jarak</th><th>Daftar DT</th><th></th></tr>
+      ${fleetRows||'<tr><td colspan="12" class="hint">Belum ada setting fleet pada shift ini.</td></tr>'}
+    </table></div>
+  </div>`;
+}
+
+/* ---------- RITASE (per fleet) ---------- */
+function ritaseHTML(){
+  const r=rec();
+  if(!r.fleets.length){
+    return `<div class="card"><h2>Input Ritase</h2><p class="hint">Belum ada Setting Fleet pada shift ini. Input ritase dilakukan per fleet — buat Setting Fleet terlebih dahulu di tab Fleet & Geofence.</p></div>${ptoCard(r)}`;
+  }
+  if(!state.selFleet || !r.fleets.find(x=>x.fleetCode===state.selFleet)) state.selFleet=r.fleets[0].fleetCode;
+  const f=r.fleets.find(x=>x.fleetCode===state.selFleet);
+  const fHours=fleetHoursInShift(f);
+  if(!fHours.length){
+    return `<div class="card"><h2>Input Ritase</h2>
+      <div class="hourbar">${r.fleets.map(fl=>`<button data-fleet="${esc(fl.fleetCode)}" class="${fl.fleetCode===state.selFleet?'active':''}">${esc(fl.fleetCode)} · ${esc(fl.activity)}</button>`).join('')}</div>
+      <p class="hint">Jam fleet ini (${f.hourFrom}–${f.hourTo}) tidak termasuk dalam shift ${state.shift} yang sedang dipilih.</p></div>${ptoCard(r)}`;
+  }
+  if(!fHours.includes(state.hour)) state.hour=fHours[0];
+  const noteVal=r.notes[state.hour]||'';
+  let totManual=0,totMenit=0,totPto=0;
+  const rows=(f.dtList||[]).map(d=>{
+    const manual=+(r.manual[state.hour]?.[d]||0);
+    const menitStr=r.menit[state.hour]?.[d]||'';
+    const parsed=parseMenitList(menitStr,state.hour);
+    const ptoCount=ritFor(r,'PTO',state.hour,d);
+    const pr=payloadPerRit(f.loader,d), tpty=targetPTYFor(f.loader,d);
+    totManual+=manual; totMenit+=parsed.length; totPto+=ptoCount;
+    return `<tr>
+      <td>${esc(d)}</td>
+      <td><input type="number" min="0" step="1" class="man-rit" data-dt="${esc(d)}" value="${manual}" style="width:70px"></td>
+      <td><input class="menit-list" data-dt="${esc(d)}" value="${esc(menitStr)}" placeholder="21, 45 (atau 07:21)" style="width:160px"></td>
+      <td class="num">${parsed.length}</td>
+      <td class="num">${ptoCount}</td>
+      <td class="num">${pr}</td>
+      <td class="num">${tpty}</td>
+    </tr>`;
+  }).join('');
+  return `
+  <div class="card">
+    <h2>Input Ritase per Fleet</h2>
+    <p class="hint">Isi satu atau beberapa sumber sekaligus — Manual Jumlah, Manual Menit, dan PTO tersimpan independen untuk dibandingkan di tab Komparasi MF & CT. Tekan Enter di kolom Jumlah/Menit untuk langsung pindah ke unit berikutnya tanpa mouse.</p>
+    <div class="hourbar">${r.fleets.map(fl=>`<button data-fleet="${esc(fl.fleetCode)}" class="${fl.fleetCode===state.selFleet?'active':''}">${esc(fl.fleetCode)} · ${esc(fl.activity)}</button>`).join('')}</div>
+    <p class="hint">Loader: <b>${esc(f.loader)}</b> · Blok: ${esc(f.blok)} · Geofence: ${esc(f.geofence)||'—'} · Jam fleet: ${f.hourFrom}–${f.hourTo}</p>
+    <div class="hourbar">${fHours.map(h=>`<button data-hour="${h}" class="${h===state.hour?'active':''}">${h}</button>`).join('')}</div>
+    ${(f.dtList&&f.dtList.length)? `<div class="tbl-wrap"><table>
+      <tr><th>Kode DT</th><th>Manual — Jumlah Ritase</th><th>Manual — Menit (cth: 21, 45)</th><th>Rit dari Menit</th><th>Rit dari PTO</th><th>Payload/Rit (WMT)</th><th>Target PTY (WMT/Jam)</th></tr>
+      ${rows}
+      <tr><td><b>Total</b></td><td class="num"><b>${totManual}</b></td><td></td><td class="num"><b>${totMenit}</b></td><td class="num"><b>${totPto}</b></td><td></td><td></td></tr>
+    </table></div>
+    <div class="field" style="margin-top:14px;max-width:520px"><label>Catatan / remark lapangan — Jam ${state.hour}</label>
+      <textarea id="hourNote" rows="2">${esc(noteVal)}</textarea></div>`
+    : '<p class="hint">Fleet ini belum memiliki Daftar DT. Lengkapi di tab Fleet & Geofence.</p>'}
+  </div>
+  ${ptoCard(r)}`;
+}
+function ptoCard(r){
+  const rekap=ptoRekap(r.pto);
+  return `<div class="card">
+    <h2>Impor Data PTO Cartrack</h2>
+    <p class="hint">Unggah file .xls dari Standard PTO Summary Report — begitu file dipilih, data langsung dibaca dan dibersihkan otomatis: PTO yang jaraknya kurang dari 5 menit dari PTO valid sebelumnya pada unit yang sama ditandai TIDAK VALID, dan area WORKSHOP/WS diabaikan. Hasilnya langsung tersedia sebagai kolom "Rit dari PTO" pada fleet di atas. Bisa juga tempel manual di kotak teks lalu klik Proses.</p>
+    <div class="row">
+      <input type="file" id="ptoFile" accept=".xls,.csv,.tsv,text/csv,text/tab-separated-values,application/vnd.ms-excel">
+      <button class="btn" id="btnPtoParse">Proses Teks yang Ditempel</button>
+    </div>
+    <textarea id="ptoPaste" class="ptoarea" placeholder="Atau tempel tabel di sini (header: Date/Time Turned on, Vehicle Registration, Local, Geofence, Date/Time turned off, Duration)"></textarea>
+    ${lastPtoStats? `<p class="hint">${esc(lastPtoStats)}</p>`:''}
+    ${r.pto.length? `
+    <h2 style="margin-top:16px">Rekap Ritase PTO per Geofence (event valid, shift ini)</h2>
+    <div class="tbl-wrap"><table><tr><th>Geofence</th><th>Jumlah Event</th><th>Total Durasi (menit)</th><th>Unit Terlibat</th></tr>
+      ${rekap.map(x=>`<tr${x.geofence.startsWith('(BLANK')?' class="row-BD-MINOR"':''}><td>${esc(x.geofence)}</td><td class="num">${x.count}</td><td class="num">${x.dur}</td><td class="num">${x.units}</td></tr>`).join('')}
+    </table></div>` : ''}
+  </div>`;
+}
+
+/* ---------- DMBD ---------- */
+function dmbdHTML(){
+  const r=rec();
+  const rows=state.dt.map(d=>{
+    const s=r.dmbd[d]||{status:'RFU',posisi:'',eta:'',ket:''};
+    const cls='row-'+s.status.replace(/ /g,'-');
+    return `<tr class="${cls}">
+      <td>${esc(d)}</td>
+      <td><select class="dmbd-status" data-dt="${esc(d)}">${DMBD_STATUS.map(x=>`<option ${x===s.status?'selected':''}>${x}</option>`).join('')}</select></td>
+      <td><input class="dmbd-posisi" data-dt="${esc(d)}" value="${esc(s.posisi)}" placeholder="posisi unit" style="width:140px"></td>
+      <td><input class="dmbd-eta" data-dt="${esc(d)}" value="${esc(s.eta)}" placeholder="HH:MM" style="width:80px"></td>
+      <td><input class="dmbd-ket" data-dt="${esc(d)}" value="${esc(s.ket)}" placeholder="keterangan" style="width:220px"></td>
+    </tr>`;
+  }).join('');
+  return `
+  <div class="card">
+    <h2>DMBD Plant — Status Breakdown Unit</h2>
+    <p class="hint">Diisi/diperbarui oleh Plant. Status: BD MINOR, BD MAJOR, RFU WITH NOTE, RFU.</p>
+    ${state.dt.length?`<div class="tbl-wrap"><table>
+      <tr><th>Kode DT</th><th>Status</th><th>Posisi</th><th>Estimasi RFU</th><th>Keterangan</th></tr>
+      ${rows}</table></div>`:'<p class="hint">Belum ada populasi DT.</p>'}
+  </div>`;
+}
+
+/* ---------- RINGKASAN (per aktivitas & per fleet) ---------- */
+function ringkasanHTML(){
+  const hours=HOURS[state.shift]; const r=rec();
+  const detail=[]; const byAct={};
+  hours.forEach(h=>{
+    getActiveFleets(r,h).forEach(f=>{
+      let rit=0,pty=0;
+      (f.dtList||[]).forEach(d=>{ const n=ritFor(r,r.officialSource,h,d); rit+=n; pty+=n*payloadPerRit(f.loader,d); });
+      detail.push({h,fleetCode:f.fleetCode,activity:f.activity,blok:f.blok,rit,pty:+pty.toFixed(1)});
+      byAct[f.activity]=byAct[f.activity]||{rit:0,pty:0};
+      byAct[f.activity].rit+=rit; byAct[f.activity].pty+=pty;
+    });
+  });
+  const shiftRit=detail.reduce((s,x)=>s+x.rit,0);
+  const shiftPty=detail.reduce((s,x)=>s+x.pty,0);
+  return `
+  <div class="card">
+    <h2>Ringkasan Produksi — per Jam & Fleet</h2>
+    <p class="hint">Dihitung dari fleet aktif tiap jam, menggunakan sumber data produksi resmi yang dipilih di bawah ini.</p>
+    <div class="field" style="max-width:280px;margin-bottom:12px"><label>Sumber Data Produksi Resmi</label>
+      <select id="officialSource">${Object.entries(SOURCE_LABEL).map(([k,v])=>`<option value="${k}" ${k===r.officialSource?'selected':''}>${v}</option>`).join('')}</select>
+    </div>
+    <div class="tbl-wrap"><table><tr><th>Jam</th><th>Fleet</th><th>Kegiatan</th><th>Blok</th><th>Ritase</th><th>PTY (WMT)</th></tr>
+      ${detail.length?detail.map(x=>`<tr><td>${x.h}</td><td>${esc(x.fleetCode)}</td><td>${esc(x.activity)}</td><td>${esc(x.blok)}</td><td class="num">${x.rit}</td><td class="num">${x.pty}</td></tr>`).join(''):'<tr><td colspan="6" class="hint">Belum ada fleet aktif.</td></tr>'}
+    </table></div>
+  </div>
+  <div class="card">
+    <h2>Rekap per Jenis Kegiatan</h2>
+    <div class="tbl-wrap"><table><tr><th>Kegiatan</th><th>Total Ritase</th><th>Total PTY (WMT)</th></tr>
+      ${Object.keys(byAct).length? Object.entries(byAct).map(([act,v])=>`<tr><td>${esc(act)}</td><td class="num">${v.rit}</td><td class="num">${v.pty.toFixed(1)}</td></tr>`).join(''):'<tr><td colspan="3" class="hint">—</td></tr>'}
+    </table></div>
+    <div class="totals">
+      <div><b>${shiftRit}</b><span>Total Ritase Shift</span></div>
+      <div><b>${shiftPty.toFixed(1)}</b><span>Total PTY Shift (WMT)</span></div>
+      <div><b>${(shiftPty/hours.length).toFixed(1)}</b><span>Rata-rata PTY / Jam</span></div>
+    </div>
+    <div style="margin-top:14px"><button class="btn" id="btnExportCSV">Export Ringkasan (CSV)</button></div>
+  </div>`;
+}
+
+/* ---------- MF & CT per jam ---------- */
+function mfctHTML(){
+  const r=rec();
+  if(!r.fleets.length) return `<div class="card"><h2>Komparasi MF & CT (3 Sumber)</h2><p class="hint">Buat Setting Fleet terlebih dahulu di tab Fleet & Geofence agar perbandingan dapat dihitung per fleet.</p></div>`;
+  return r.fleets.map(f=>{
+    const fHours=fleetHoursInShift(f);
+    const dts=f.dtList||[]; const nt=dts.length;
+    const Lt = nt? +(dts.reduce((s,d)=>s+loadTimeFor(f.loader,d),0)/nt).toFixed(2) : null;
+    if(!fHours.length) return `<div class="card"><h2>Fleet ${esc(f.fleetCode)}</h2><p class="hint">Jam fleet ini tidak termasuk dalam shift yang sedang dipilih.</p></div>`;
+    const rows=fHours.map((h,idx)=>{
+      const sub=fHours.slice(0,idx+1);
+      const sources=[
+        {name:'PTO GPS', fn:d=>ctFromPTO(d,sub)},
+        {name:'Menit Checker', fn:d=>ctFromMenit(d,sub)},
+        {name:'Jumlah Ritase (rolling)', fn:d=>ctFromJumlahRolling(d,sub)}
+      ];
+      return sources.map(s=>{
+        const vals=dts.map(s.fn).filter(v=>v!=null && !isNaN(v) && v>0);
+        const Tt=vals.length? vals.reduce((a,b)=>a+b,0)/vals.length : null;
+        const mf=(Tt&&Lt)? (nt*Lt)/Tt : null;
+        const rekom = mf==null?'—':(mf<MF_MIN?'Tambah DT':(mf>MF_MAX?'Kurangi DT':'Optimal'));
+        return `<tr><td>${h}</td><td>${s.name}</td><td class="num">${Tt?Tt.toFixed(1)+' menit/rit':'—'}</td><td class="num">${mf?mf.toFixed(2):'—'}</td><td>${rekom}</td></tr>`;
+      }).join('');
+    }).join('');
+    return `<div class="card">
+      <h2>Fleet ${esc(f.fleetCode)} — ${esc(f.activity)} (${f.hourFrom}–${f.hourTo})</h2>
+      <p class="hint">Loader: ${esc(f.loader)} · Jumlah DT: ${nt} · Cycle Time Loader rata-rata: ${Lt??'—'} menit/rit · MF baik di rentang ${MF_MIN}–${MF_MAX}. CT dihitung rolling dari awal jam aktif fleet s.d. jam terkait agar terdokumentasi per jam tanpa bias reset tiap jam.</p>
+      <div class="tbl-wrap"><table><tr><th>Jam</th><th>Sumber</th><th>CT (menit/rit)</th><th>Match Factor</th><th>Rekomendasi</th></tr>${rows}</table></div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- bind ---------- */
+function wireColumnEnter(selector){
+  const els=document.querySelectorAll(selector);
+  els.forEach((el,i)=>{
+    el.onkeydown=(ev)=>{
+      if(ev.key==='Enter'){
+        ev.preventDefault();
+        pendingFocus={selector, index:i+1};
+        el.blur();
+      }
+    };
+  });
+}
+function focusFirstManual(){ pendingFocus={selector:'.man-rit', index:0}; }
+
+function bind(){
+  document.querySelectorAll('.ldr').forEach(inp=>inp.onchange=()=>{state.loaders[+inp.dataset.i][inp.dataset.f]=parseFloat(inp.value)||0; render();});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{state.loaders.splice(+b.dataset.del,1);render();});
+  const btnAddLdr=document.getElementById('btnAddLdr');
+  if(btnAddLdr) btnAddLdr.onclick=()=>{
+    const code=norm(document.getElementById('newLdrCode').value,'EXCA'); if(!code) return;
+    state.loaders.push({code,fillBucket:parseFloat(document.getElementById('newLdrFB').value)||0,
+      ctb:parseFloat(document.getElementById('newLdrCT').value)||1});
+    render();
+  };
+  const btnAddDT=document.getElementById('btnAddDT');
+  if(btnAddDT) btnAddDT.onclick=()=>{
+    const code=norm(document.getElementById('newDT').value,'D'); if(!code) return;
+    if(!state.dt.includes(code)) state.dt.push(code);
+    state.dtBucket[code]=parseInt(document.getElementById('newDTBucket').value)||4;
+    render();
+  };
+  const btnAddRange=document.getElementById('btnAddRange');
+  if(btnAddRange) btnAddRange.onclick=()=>{
+    const from=parseInt(document.getElementById('rangeFrom').value), to=parseInt(document.getElementById('rangeTo').value);
+    const bucket=parseInt(document.getElementById('rangeBucket').value)||4;
+    if(!isNaN(from)&&!isNaN(to)&&from<=to){
+      for(let n=from;n<=to;n++){const code='D '+n; if(!state.dt.includes(code)) state.dt.push(code); if(state.dtBucket[code]==null) state.dtBucket[code]=bucket;}
+    }
+    render();
+  };
+  document.querySelectorAll('.dtb').forEach(inp=>inp.onchange=()=>{state.dtBucket[inp.dataset.dt]=parseInt(inp.value)||4; render();});
+  document.querySelectorAll('[data-deldt]').forEach(b=>b.onclick=()=>{const d=state.dt[+b.dataset.deldt]; state.dt.splice(+b.dataset.deldt,1); delete state.dtBucket[d]; render();});
+
+  // fleet / geofence
+  document.querySelectorAll('.geo-g').forEach(i=>i.onchange=()=>{state.geoMap[+i.dataset.i].geofence=i.value; save();});
+  document.querySelectorAll('.geo-k').forEach(s=>s.onchange=()=>{state.geoMap[+s.dataset.i].kegiatan=s.value; save();});
+  document.querySelectorAll('[data-delgeo]').forEach(b=>b.onclick=()=>{state.geoMap.splice(+b.dataset.delgeo,1); render();});
+  const btnAddGeo=document.getElementById('btnAddGeo');
+  if(btnAddGeo) btnAddGeo.onclick=()=>{const g=document.getElementById('newGeo').value.trim(); if(!g) return; state.geoMap.push({geofence:g,kegiatan:document.getElementById('newGeoAct').value}); render();};
+  const fGeo=document.getElementById('fGeo');
+  if(fGeo) fGeo.addEventListener('blur',()=>{
+    const m=state.geoMap.find(g=>g.geofence.trim().toLowerCase()===fGeo.value.trim().toLowerCase());
+    if(m) document.getElementById('fAct').value=m.kegiatan;
+  });
+  document.querySelectorAll('.dt-chip').forEach(chip=>{
+    chip.onclick=()=>{
+      const code=chip.dataset.code;
+      const inp=document.getElementById('fDT');
+      let list=splitDTInput(inp.value);
+      const idx=list.indexOf(code);
+      if(idx>=0){ list.splice(idx,1); chip.classList.remove('active'); } else { list.push(code); chip.classList.add('active'); }
+      inp.value=list.join(', ');
+    };
+  });
+  const btnAddFleet=document.getElementById('btnAddFleet');
+  if(btnAddFleet) btnAddFleet.onclick=()=>{
+    const r=rec();
+    const dtList=splitDTInput(document.getElementById('fDT').value).map(c=>norm(c,'D'));
+    const entry={
+      fleetCode:document.getElementById('fCode').value.trim()||('FLEET-'+(r.fleets.length+1)),
+      hourFrom:document.getElementById('fFrom').value, hourTo:document.getElementById('fTo').value,
+      activity:document.getElementById('fAct').value, blok:document.getElementById('fBlok').value,
+      loader:document.getElementById('fLoader').value, from:document.getElementById('fFromLoc').value,
+      to:document.getElementById('fToLoc').value, geofence:document.getElementById('fGeo').value,
+      passing:document.getElementById('fPassing').value, jarakKM:parseFloat(document.getElementById('fJarak').value)||0,
+      dtList
+    };
+    if(editFleetIdx!=null){ r.fleets[editFleetIdx]=entry; editFleetIdx=null; } else { r.fleets.push(entry); }
+    render();
+  };
+  document.querySelectorAll('[data-editfleet]').forEach(b=>b.onclick=()=>{editFleetIdx=+b.dataset.editfleet; render();});
+  const btnCancelFleetEdit=document.getElementById('btnCancelFleetEdit');
+  if(btnCancelFleetEdit) btnCancelFleetEdit.onclick=()=>{editFleetIdx=null; render();};
+  document.querySelectorAll('[data-delfleet]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.delfleet; rec().fleets.splice(i,1);
+    if(editFleetIdx===i) editFleetIdx=null; else if(editFleetIdx!=null && editFleetIdx>i) editFleetIdx--;
+    render();
+  });
+
+  // ritase: fleet & hour selector
+  document.querySelectorAll('[data-fleet]').forEach(b=>b.onclick=()=>{state.selFleet=b.dataset.fleet; focusFirstManual(); render();});
+  document.querySelectorAll('[data-hour]').forEach(b=>b.onclick=()=>{state.hour=b.dataset.hour; focusFirstManual(); render();});
+  document.querySelectorAll('.man-rit').forEach(inp=>inp.onchange=()=>{
+    const r=rec(); r.manual[state.hour]=r.manual[state.hour]||{};
+    r.manual[state.hour][inp.dataset.dt]=parseFloat(inp.value)||0; render();
+  });
+  document.querySelectorAll('.menit-list').forEach(inp=>inp.onchange=()=>{
+    const r=rec(); r.menit[state.hour]=r.menit[state.hour]||{};
+    r.menit[state.hour][inp.dataset.dt]=inp.value; render();
+  });
+  wireColumnEnter('.man-rit');
+  wireColumnEnter('.menit-list');
+  const hourNote=document.getElementById('hourNote');
+  if(hourNote) hourNote.onchange=()=>{rec().notes[state.hour]=hourNote.value; save();};
+
+  // pto import
+  const ptoFile=document.getElementById('ptoFile');
+  if(ptoFile) ptoFile.onchange=()=>{
+    const f=ptoFile.files[0]; if(!f) return;
+    const fr=new FileReader();
+    fr.onload=()=>{
+      try{
+        const buf=fr.result;
+        const head=new Uint8Array(buf.slice(0,8));
+        const hex=Array.from(head).map(b=>b.toString(16).padStart(2,'0')).join('');
+        if(hex==='d0cf11e0a1b11ae1'){
+          const {grid,maxRow,maxCol}=parseXLSGrid(buf);
+          applyPTORows(extractPTORowsFromGrid(grid,maxRow,maxCol));
+        } else if(hex.startsWith('504b0304')){
+          alert('File .xlsx (format baru) belum didukung langsung di sini. Simpan ulang sebagai .xls (Excel 97-2003) atau CSV, lalu unggah lagi.');
+        } else {
+          const text=new TextDecoder('utf-8').decode(buf);
+          document.getElementById('ptoPaste').value=text;
+          applyPTORows(extractPTORowsFromText(text));
+        }
+      } catch(err){ alert('Gagal membaca file: '+err.message); }
+    };
+    fr.readAsArrayBuffer(f);
+  };
+  const btnPtoParse=document.getElementById('btnPtoParse');
+  if(btnPtoParse) btnPtoParse.onclick=()=>{ applyPTORows(extractPTORowsFromText(document.getElementById('ptoPaste').value)); };
+
+  // dmbd
+  document.querySelectorAll('.dmbd-status,.dmbd-posisi,.dmbd-eta,.dmbd-ket').forEach(el=>el.onchange=()=>{
+    const r=rec(); const d=el.dataset.dt; r.dmbd[d]=r.dmbd[d]||{status:'RFU',posisi:'',eta:'',ket:''};
+    if(el.classList.contains('dmbd-status')) r.dmbd[d].status=el.value;
+    if(el.classList.contains('dmbd-posisi')) r.dmbd[d].posisi=el.value;
+    if(el.classList.contains('dmbd-eta')) r.dmbd[d].eta=el.value;
+    if(el.classList.contains('dmbd-ket')) r.dmbd[d].ket=el.value;
+    render();
+  });
+
+  // ringkasan
+  const officialSource=document.getElementById('officialSource');
+  if(officialSource) officialSource.onchange=()=>{rec().officialSource=officialSource.value; render();};
+  const btnCSV=document.getElementById('btnExportCSV');
+  if(btnCSV) btnCSV.onclick=()=>{
+    const hours=HOURS[state.shift]; const r=rec();
+    let lines=['Jam,Fleet,Kegiatan,Blok,Ritase,PTY (WMT)'];
+    hours.forEach(h=>{
+      getActiveFleets(r,h).forEach(f=>{
+        let rit=0,pty=0;
+        (f.dtList||[]).forEach(d=>{const n=ritFor(r,r.officialSource,h,d); rit+=n; pty+=n*payloadPerRit(f.loader,d);});
+        lines.push(`${h},${f.fleetCode},${f.activity},${f.blok},${rit},${pty.toFixed(1)}`);
+      });
+    });
+    download(`RINGKASAN_PRODUKSI_${state.date}_${state.shift}.csv`,'\uFEFF'+lines.join('\n'),'text/csv;charset=utf-8');
+  };
+}
+
+document.getElementById('f_date').onchange=e=>{state.date=e.target.value;render();};
+document.getElementById('f_shift').onchange=e=>{state.shift=e.target.value;state.hour=HOURS[e.target.value][0];state.selFleet=null;render();};
+document.getElementById('f_role').onchange=e=>{state.role=e.target.value;render();};
+document.getElementById('fileRestore').onchange=e=>{
+  const file=e.target.files[0]; if(!file) return;
+  const fr=new FileReader();
+  fr.onload=()=>{try{const data=JSON.parse(fr.result); if(data&&data.loaders){state=migrate(data); editFleetIdx=null; render();} else alert('File JSON tidak valid.');}catch(err){alert('Gagal membaca file JSON.');}};
+  fr.readAsText(file); e.target.value='';
+};
+
+render();
+</script>
+</body>
+</html>
